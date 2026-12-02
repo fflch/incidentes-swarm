@@ -3,6 +3,7 @@ import time
 import re
 import json
 import hashlib
+import html
 from datetime import datetime, timedelta
 import dateutil.parser
 import docker
@@ -35,6 +36,12 @@ def adjust_datetime(dt=None):
 
 
 HOST_RULE_RE = re.compile(r"Host\(\s*`([^`]+)`\s*\)")
+HTML_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def strip_html(text):
+    """Remove tags HTML e decodifica entidades (&#039;, &quot;, ...) de mensagens do Drupal."""
+    return html.unescape(HTML_TAG_RE.sub("", text or "")).strip()
 
 
 def _pick_host(hosts):
@@ -334,7 +341,7 @@ def fetch_drupal_stack_errors():
             for severidade in severidades_criticas:
                 try:
                     exec_res = container.exec_run(
-                        f'vendor/bin/drush watchdog:show --severity="{severidade}" --format=json --count=20',
+                        f'vendor/bin/drush watchdog:show --severity="{severidade}" --format=json --count=20 --extended',
                         workdir="/var/www/html"
                     )
 
@@ -357,7 +364,7 @@ def fetch_drupal_stack_errors():
 
                         type_str = item.get("type", "drupal")
                         severity_str = item.get("severity", severidade)
-                        message_raw = item.get("message", "")
+                        message_raw = strip_html(item.get("message", ""))
                         date_str = item.get("date", "")
                         location = item.get("location", "N/A")
 
