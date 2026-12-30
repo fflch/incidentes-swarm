@@ -370,7 +370,8 @@ def fetch_drupal_stack_errors():
 
                         try:
                             parsed_dt = dateutil.parser.parse(date_str) if date_str else None
-                            data_ocorrencia = adjust_datetime(parsed_dt)
+                            # O drush já devolve a data no fuso do site (Brasília): não subtrair 3 horas
+                            data_ocorrencia = parsed_dt if parsed_dt else adjust_datetime()
                         except Exception:
                             data_ocorrencia = adjust_datetime()
 
